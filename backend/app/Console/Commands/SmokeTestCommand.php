@@ -78,6 +78,32 @@ class SmokeTestCommand extends Command
                     ? null : 'migrate did not create the schema';
             });
 
+            $this->check('MySQL and MariaDB config loads without deprecation warnings', function () {
+                $deprecations = [];
+                $previousErrorReporting = error_reporting(E_ALL);
+                set_error_handler(function ($severity, $message) use (&$deprecations) {
+                    if ($severity === E_DEPRECATED || $severity === E_USER_DEPRECATED) {
+                        $deprecations[] = $message;
+                    }
+                    return true;
+                });
+                try {
+                    $database = require config_path('database.php');
+                } finally {
+                    restore_error_handler();
+                    error_reporting($previousErrorReporting);
+                }
+                if ($deprecations !== []) {
+                    return implode('; ', $deprecations);
+                }
+                foreach (['mysql', 'mariadb'] as $driver) {
+                    if (!isset($database['connections'][$driver]['options'])) {
+                        return "{$driver} connection options are missing";
+                    }
+                }
+                return null;
+            });
+
             $this->check('health route GET /up returns 200', function () {
                 $r = $this->req('GET', '/up');
                 return $r->getStatusCode() === 200 ? null : 'got ' . $r->getStatusCode();

@@ -419,7 +419,9 @@ Restart `serve`/`reverb` only if backend files changed (cheap anyway). Restart `
 | Superadmin "Access restricted" on LAN | IP not allowlisted → `superadmin:ip --add=` your IP/CIDR (or portal → Allowed IPs from localhost) |
 | Allowed-IPs page shows `127.0.0.1` while you're remote | Backend sees the proxy, not you → add trusted-proxy config so Laravel reads `X-Forwarded-For`: in `bootstrap/app.php`, inside `withMiddleware`: `$middleware->trustProxies(at: ['127.0.0.1']);` then restart `serve` and re-check the displayed IP |
 | Port already in use | `serve --port=8001` (+ update `VITE_API_PROXY`, `APP_URL`); `reverb:start --port=` (+ `VITE_REVERB_PORT`); vite `--port=` |
-| 500 errors anywhere | Read `backend/storage/logs/laravel.log` (tail it live: `tail -f` / `Get-Content -Wait`) |
+| Blank responses / JSON 500s after upgrading to PHP 8.5, with `PDO::MYSQL_ATTR_SSL_CA` deprecation text in the response | Ensure the backend uses the PHP 8.5-safe MySQL/MariaDB config in the current release, set PHP `display_errors=Off` for web requests, restart Apache/PHP, then run `php artisan optimize:clear` from `backend/`. Never display PHP errors in production responses. |
+| `SQLSTATE … no such table: cache` or `sessions` | From `backend/`, run `php artisan migrate` (add `--force` only in production); verify the active database in `.env` is the one you migrated. |
+| Other 500 errors anywhere | Check the newest `backend/storage/logs/laravel-*.log` and the Apache/PHP error log; confirm `.env` DB settings and `APP_KEY`, PHP extensions, and write access to `storage/` and `bootstrap/cache/`. After changing `.env` or upgrading PHP, run `php artisan optimize:clear`. |
 
 ---
 
